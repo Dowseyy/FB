@@ -80,6 +80,11 @@ def render_model_value(service: DataService, frames: FootballFrames, details: di
     ou_line = l4.number_input("大小球主線（另必計 2.5）", min_value=1.5, max_value=4.5, value=float(default_ou), step=0.25,
                               key=f"mv_ou_{home}_{away}")
 
+    st.caption(
+        f"模型預期總入球：**{lam_h + lam_a:.2f} 球**（{team_zh(home)} {lam_h:.2f} + {team_zh(away)} {lam_a:.2f}）｜"
+        f"目前大小球主線：**{ou_line:g} 球**"
+    )
+
     with st.expander("模型推算依據與基本面調整明細", expanded=False):
         for note in est.notes:
             st.write(f"- {note}")
@@ -112,9 +117,14 @@ def render_model_value(service: DataService, frames: FootballFrames, details: di
 
     val_df = build_value_table(matrix, selections, custom_odds, team_zh(home), team_zh(away), min_edge=min_edge_pct / 100)
 
-    # 摘要正 EV 選項
+    # 摘要正 EV 選項 + 極端 EV 異常警示
     pos_ev = val_df[val_df["值博"]].sort_values("EV", ascending=False)
     if not pos_ev.empty:
+        if (pos_ev["EV"] > 0.15).any():
+            st.warning(
+                "⚠️ 偵測到極端高 EV（>15%）：英超主盤極少出現咁大嘅真實偏差，多數代表模型尚未反映臨場資訊"
+                "（例如輪換、新帥換陣、近期狀態急變）或小樣本偏差，請先核對基本面再決定，切勿盲目照買。"
+            )
         badges = [f"**{r.描述}**（賠率 {r.莊家賠率:.2f} vs 公平 {r.公平賠率:.2f}，EV **+{r.EV*100:.1f}%**）"
                   for r in pos_ev.itertuples()]
         st.success(f"發現 {len(pos_ev)} 個正 EV 選項（門檻 ≥ {min_edge_pct:.1f}%）：" + " ｜ ".join(badges))
