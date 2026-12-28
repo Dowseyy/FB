@@ -107,6 +107,8 @@ def _render_add_bet(service: DataService, details: dict[str, dict]) -> None:
 
 
 def render_bet_tracker(service: DataService, details: dict[str, dict]) -> None:
+    st.subheader("投注紀錄表（Bet Tracker）")
+
     _render_add_bet(service, details)
 
     full_df = service.db.list_bets()

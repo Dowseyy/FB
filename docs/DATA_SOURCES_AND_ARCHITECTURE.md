@@ -86,9 +86,27 @@ External APIs / Manual CSV
 - **額度保護**：[service.py](file:///home/antigravity/Dowseyy/FB/data/service.py) 預設 `LIVE_MIN_REFRESH_MINUTES = 30`，防止每次重整頁面就燒 The Odds API credit。
 - **手動覆蓋優先**：`data/manual/injuries.csv` 與 `data/manual/team_xg.csv` 會覆蓋 API 同名紀錄，臨場看到球會官宣或記者消息可直接手補。
 
-### 3. 後續可擴充清單（Roadmap）
-1. **自動排程抓開盤／收盤線**：用本機 `cron` / Task Scheduler 執行一段輕量腳本（呼叫 `DataService.refresh_odds(force=True)`），於開賽前 48 小時、24 小時及開賽前 10 分鐘自動存快照，並將臨開波快照自動回填至 `bets.closing_odds` 計算真實 CLV。
-2. **賽後自動結算與過程數據回填**：完場後從 `football-data.org` / `FPL fixtures` 自動回填 `home_goals`、`away_goals` 觸發結算；如接入 API-Football `/fixtures/statistics` 與 `/fixtures/events`，可同時自動補上射門、控球、紅牌與十二碼標記。
-3. **OddsPapi Adapter**：作為 [OddsAdapter](file:///home/antigravity/Dowseyy/FB/data/adapters/base.py) 的第二個實作，專門用來補查已完場賽事的 Pinnacle 收盤線。
-4. **模型進階校準**：累積足夠賽季樣本後，在 [poisson.py](file:///home/antigravity/Dowseyy/FB/models/poisson.py) 加入時間衰減權重（近期場次權重較高）及自動擬合 Dixon-Coles `rho` 參數。
-5. **多聯賽擴展**：目前 [config.py](file:///home/antigravity/Dowseyy/FB/utils/config.py) 已支援 `ODDS_API_SPORT`，若日後要加歐聯／西甲，只需把 `team_names.py` 隊名表與 `football_data_adapter` 的 `competition` 參數化即可。
+### 3. 手機比分 App（AiScore / Sofascore / FotMob）與其他 API 備忘
+
+- **AiScore**：本身**冇開放免費官方 API**（底層數據供應商係 B2B 商業數據商 **TheSports**，企業授權費貴）。網上面標榜「AiScore API」的多數係第三方付費爬蟲封裝（不穩、易失效）。
+- **Sofascore / FotMob / Flashscore**：同樣**冇公開免費官方 API**，且有 Cloudflare 反爬蟲保護，直接抓容易被 403 封鎖；第三方代理（例如 Zyla / Apify）通常要收月費。
+- **如果想用正規、穩定、支援 xG / 亞盤的免費或平價 API**：
+  - **免費零額度限制**：**ESPN（`ODDS_SOURCE=espn`）+ 英超官方 FPL（`FOOTBALL_DATA_SOURCE=fpl`、`INJURY_SOURCE=fpl`）**（本系統已內建）。
+  - **免費多莊家（含歐亞盤）**：**The Odds API**（500 credits/月，已內建）或 **OddsPapi**（250 req/月，包完場歷史收盤線）。
+  - **平價付費但包 xG + 陣容 + 射門**：**OpenFootAPI**（免費 5,000 req/月基礎數據；\$14/月開發者版即包 xG 同陣容）。
+
+### 4. 每小時自動抓盤（累積完整變盤歷史）
+
+使用 [scripts/fetch_hourly.py](file:///home/antigravity/Dowseyy/FB/scripts/fetch_hourly.py)（配合 `ODDS_SOURCE=espn` 免額度上限，每小時可放心抓）：
+- **方式 A（持續背景跑）**：`.\.venv\Scripts\python.exe scripts\fetch_hourly.py --loop --interval 60`
+- **方式 B（Windows 工作排程器每小時觸發一次）**：
+  ```powershell
+  schtasks /create /tn "EPL_Hourly_Odds" /tr "C:\Users\tkhong\FB\scripts\run_hourly.bat" /sc HOURLY /f
+  ```
+- 執行記錄會寫入 `data/exports/fetch_hourly.log`。
+
+### 5. 後續可擴充清單（Roadmap）
+1. **完場自動回填收盤賠率與過程數據**：串接 ESPN 完場 `summary` endpoint，自動為 Pending 注單補齊比分、收盤賠率（計 CLV）、射門、控球、紅牌與十二碼，並在復盤頁按「順市 vs 逆市」分組統計。
+2. **OddsPapi Adapter**：作為 [OddsAdapter](file:///home/antigravity/Dowseyy/FB/data/adapters/base.py) 的補充實作，用來補查已完場賽事的 Pinnacle 收盤線。
+3. **模型進階校準**：累積足夠賽季樣本後，在 [poisson.py](file:///home/antigravity/Dowseyy/FB/models/poisson.py) 加入時間衰減權重（近期場次權重較高）及自動擬合 Dixon-Coles `rho` 參數。
+4. **多聯賽擴展**：目前 [config.py](file:///home/antigravity/Dowseyy/FB/utils/config.py) 已支援 `ODDS_API_SPORT`，若日後要加歐聯／西甲，只需把 `team_names.py` 隊名表與 `football_data_adapter` 的 `competition` 參數化即可。

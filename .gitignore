@@ -5,6 +5,7 @@ __pycache__/
 .env
 data/fb_analytics.db
 data/exports/*.csv
+data/exports/*.log
 data/manual/injuries.csv
 data/manual/team_xg.csv
 data/manual/key_players.csv
