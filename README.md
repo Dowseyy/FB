@@ -23,6 +23,7 @@
 │   ├── adapters/
 │   │   ├── base.py                   # Adapter 介面與欄位合約
 │   │   ├── mock_adapter.py           # 即開即用的英超模擬數據
+│   │   ├── espn_odds_adapter.py      # ESPN 公開英超盤口 adapter（免 Key，含開盤與即時線）
 │   │   ├── odds_api_adapter.py       # The Odds API v4 adapter
 │   │   ├── api_football_odds_adapter.py  # API-Football 賽前盤口 adapter（備援）
 │   │   ├── football_data_adapter.py  # football-data.org + API-Football + 手動 CSV

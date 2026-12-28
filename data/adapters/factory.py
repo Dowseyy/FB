@@ -11,6 +11,7 @@ from utils.config import Settings
 
 from .api_football_odds_adapter import ApiFootballOddsAdapter
 from .base import AdapterError, FootballDataAdapter, InjuryAdapter, OddsAdapter
+from .espn_odds_adapter import EspnOddsAdapter
 from .football_data_adapter import ApiFootballInjuryAdapter, FootballDataOrgAdapter, ManualCsvInjuryAdapter
 from .fpl_adapter import FplFootballDataAdapter, FplInjuryAdapter
 from .mock_adapter import MockFootballDataAdapter, MockInjuryAdapter, MockOddsAdapter
@@ -33,22 +34,23 @@ def _build_odds(settings: Settings, notes: list[str]) -> OddsAdapter:
     choice = settings.odds_source
     if choice == "mock" or (choice == "auto" and not settings.is_live):
         return MockOddsAdapter()
+    if choice == "espn":
+        return EspnOddsAdapter()
     if choice == "api_football":
         try:
             return ApiFootballOddsAdapter(settings.api_football_key, settings.api_football_season)
         except AdapterError as exc:
-            notes.append(f"盤口退回 Mock：{exc}")
-            return MockOddsAdapter()
+            notes.append(f"盤口退回 ESPN 免 Key 來源：{exc}")
+            return EspnOddsAdapter()
     if choice in ("the_odds_api", "auto"):
         try:
             return TheOddsAPIAdapter(
                 settings.odds_api_key, settings.odds_api_sport, settings.odds_api_regions,
                 settings.odds_api_bookmakers, settings.odds_api_extra_markets)
         except AdapterError as exc:
-            # auto 模式下如冇 The Odds API Key 但有 API-Football Key，自動用 API-Football 盤口
-            if choice == "auto" and settings.api_football_key:
-                notes.append("未設定 ODDS_API_KEY，盤口改用 API-Football")
-                return ApiFootballOddsAdapter(settings.api_football_key, settings.api_football_season)
+            if choice == "auto":
+                notes.append("未設定 ODDS_API_KEY，盤口改用免 Key 的 ESPN 公開英超盤口（含開盤與即時線）")
+                return EspnOddsAdapter()
             notes.append(f"盤口退回 Mock：{exc}")
             return MockOddsAdapter()
     notes.append(f"未知 ODDS_SOURCE={choice}，盤口改用 Mock")

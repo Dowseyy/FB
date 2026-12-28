@@ -158,10 +158,10 @@ def test_fpl_adapters_and_factory(monkeypatch):
     assert len(fb.get_recent_matches()) == 2
     assert len(fb.get_upcoming_schedule()) == 2
 
-    # Live mode without football-data or api-football keys auto-falls back to keyless FPL
+    # Live mode without keys auto-falls back to keyless ESPN odds + FPL stats/injuries
     live_no_keys = Settings(data_source="live", odds_api_key="", football_data_api_key="", api_football_key="")
     bundle = factory.build_adapters(live_no_keys)
-    assert bundle.odds.name == "mock"
+    assert bundle.odds.name == "espn-public"
     assert bundle.football.name == "fpl-official"
     assert bundle.injuries.name == "fpl-official"
 
@@ -241,5 +241,54 @@ def test_api_football_odds_adapter(monkeypatch):
     s = Settings(data_source="live", odds_source="api_football", api_football_key="demo-key")
     bundle = factory.build_adapters(s)
     assert bundle.odds.name == "api-football"
+
+
+def test_espn_odds_adapter(monkeypatch):
+    from data.adapters import espn_odds_adapter
+
+    assert espn_odds_adapter.american_to_decimal("+150") == pytest.approx(2.5)
+    assert espn_odds_adapter.american_to_decimal("-200") == pytest.approx(1.5)
+    assert espn_odds_adapter.parse_line("o2.5") == pytest.approx(2.5)
+    assert espn_odds_adapter.parse_line("-0.5") == pytest.approx(-0.5)
+
+    sample_events = [{
+        "id": "401879186",
+        "date": "2026-12-29T19:30Z",
+        "competitions": [{
+            "competitors": [
+                {"homeAway": "home", "team": {"displayName": "Tottenham Hotspur"}},
+                {"homeAway": "away", "team": {"displayName": "Brighton & Hove Albion"}},
+            ],
+            "odds": [{
+                "overUnder": 2.5,
+                "provider": {"name": "DraftKings"},
+                "moneyline": {
+                    "home": {"open": {"odds": "+150"}, "close": {"odds": "+180"}},
+                    "draw": {"open": {"odds": "+255"}, "close": {"odds": "+240"}},
+                    "away": {"open": {"odds": "+160"}, "close": {"odds": "+155"}},
+                },
+                "pointSpread": {
+                    "home": {"open": {"line": "-0.5", "odds": "+130"}, "close": {"line": "+0.5", "odds": "-190"}},
+                    "away": {"open": {"line": "+0.5", "odds": "-205"}, "close": {"line": "-0.5", "odds": "+135"}},
+                },
+                "total": {
+                    "over": {"open": {"line": "o2.5", "odds": "-145"}, "close": {"line": "o2.5", "odds": "-120"}},
+                    "under": {"open": {"line": "u2.5", "odds": "+105"}, "close": {"line": "u2.5", "odds": "-105"}},
+                },
+            }],
+        }],
+    }]
+
+    adapter = espn_odds_adapter.EspnOddsAdapter()
+    monkeypatch.setattr(adapter, "_fetch_events", lambda: sample_events)
+    df_open = adapter.fetch_opening_odds()
+    df_cur = adapter.fetch_odds()
+    assert len(df_open) == 7 and len(df_cur) == 7
+    assert set(df_open["home_team"]) == {"Tottenham"}
+    assert set(df_open["away_team"]) == {"Brighton"}
+    open_ah = df_open[(df_open["market"] == "spreads") & (df_open["selection"] == "home")].iloc[0]
+    cur_ah = df_cur[(df_cur["market"] == "spreads") & (df_cur["selection"] == "home")].iloc[0]
+    assert open_ah["line"] == pytest.approx(-0.5) and cur_ah["line"] == pytest.approx(0.5)
+
 
 
