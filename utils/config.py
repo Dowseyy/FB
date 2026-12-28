@@ -38,6 +38,8 @@ def _resolve_tz(name: str) -> tzinfo:
 class Settings:
     # 資料來源："mock" 或 "live"
     data_source: str = field(default_factory=lambda: _env("DATA_SOURCE", "mock").lower())
+    # 個別覆蓋（可選）：auto | the_odds_api | api_football | mock
+    odds_source: str = field(default_factory=lambda: _env("ODDS_SOURCE", "auto").lower())
     # 個別覆蓋（可選）：auto | football_data_org | fpl | mock
     football_data_source: str = field(default_factory=lambda: _env("FOOTBALL_DATA_SOURCE", "auto").lower())
     # 個別覆蓋（可選）：auto | fpl | api_football | manual | mock
@@ -76,4 +78,7 @@ EXPORT_DIR = PROJECT_ROOT / "data" / "exports"
 
 
 def get_settings() -> Settings:
+    env_file = PROJECT_ROOT / ".env"
+    if env_file.exists():
+        load_dotenv(env_file, override=True)
     return Settings()

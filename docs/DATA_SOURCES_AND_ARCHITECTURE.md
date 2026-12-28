@@ -10,7 +10,8 @@
 
 | 服務 | 免費額度 | 涵蓋內容 | 注意事項 | 專案狀態 |
 |---|---|---|---|---|
-| **[The Odds API](https://the-odds-api.com/)** | **500 credits / 月**（免信用卡） | 英超 `soccer_epl` 主客和（`h2h`）、讓球（`spreads`）、大小球（`totals`）；逐場 endpoint 另支援 `btts`、`team_totals` | **Credit 計算 = `markets 數 × regions 數`**。建議 `.env` 設 `ODDS_API_REGIONS=eu`（單區、含 Pinnacle 等銳盤），3 個玩法只扣 3 credits，每月約可刷新 **166 次**。免費版無歷史開盤線，本系統會以 SQLite 首次快照作為開盤線。 | **已接入**（[odds_api_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/odds_api_adapter.py)） |
+| **[The Odds API](https://the-odds-api.com/)** | **500 credits / 月**（免信用卡） | 英超 `soccer_epl` 主客和（`h2h`）、讓球（`spreads`）、大小球（`totals`）；逐場 endpoint 另支援 `btts`、`team_totals` | **Credit 計算 = `markets 數 × regions 數`**。建議 `.env` 設 `ODDS_API_REGIONS=eu`（單區、含 Pinnacle 等銳盤），3 個玩法只扣 3 credits，每月約可刷新 **166 次**。免費版無歷史開盤線，本系統會以 SQLite 首次快照作為開盤線。留意部分公司／機構防火牆會將含 `odds` 的網域歸類為賭博網而攔截（WinError 10054）。 | **已接入**（[odds_api_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/odds_api_adapter.py)） |
+| **[API-Football (api-sports.io)](https://www.api-football.com/)** | **100 requests / 日**（免信用卡） | 英超賽前主客和、讓球（Asian Handicap）、大小球、BTTS 及單邊大（主／客隊大小） | 網域為 `v3.football.api-sports.io`（不含 `odds` 字眼），適合在公司防火牆擋住 The Odds API 時作替代；`.env` 設 `ODDS_SOURCE=api_football` + `API_FOOTBALL_KEY` 即可切換。每次刷新約耗 3–5 次請求。 | **已接入**（[api_football_odds_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/api_football_odds_adapter.py)） |
 | **[OddsPapi](https://oddspapi.io/)** | **250 requests / 月** | 賽前盤口 + **完場歷史賠率**（可用來自動補收盤賠率計 CLV） | 適合日後作為「自動抓收盤線」的次要 adapter。 | 待擴充 |
 | **[SharpAPI](https://sharpapi.io/odds/soccer)** | 有免費 tier | 英超及歐聯即時盤口 | 偏重美盤莊家，亞盤覆蓋較弱。 | 備選 |
 

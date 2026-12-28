@@ -24,6 +24,7 @@
 │   │   ├── base.py                   # Adapter 介面與欄位合約
 │   │   ├── mock_adapter.py           # 即開即用的英超模擬數據
 │   │   ├── odds_api_adapter.py       # The Odds API v4 adapter
+│   │   ├── api_football_odds_adapter.py  # API-Football 賽前盤口 adapter（備援）
 │   │   ├── football_data_adapter.py  # football-data.org + API-Football + 手動 CSV
 │   │   ├── fpl_adapter.py            # 英超官方 FPL 免 Key 傷停與賽程 adapter
 │   │   └── factory.py                # 依 `.env` 自動組裝 adapter（缺 Key 自動退回 FPL / Mock）

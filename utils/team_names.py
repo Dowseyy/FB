@@ -32,6 +32,8 @@ TEAM_ZH = {
     "Leicester City": "李斯特城",
     "Southampton": "修咸頓",
     "Ipswich Town": "葉士域治",
+    "Coventry City": "高雲地利",
+    "Hull City": "侯城",
 }
 
 _ALIASES = {
@@ -47,6 +49,7 @@ _ALIASES = {
     "man utd": "Man United",
     "newcastle united": "Newcastle",
     "nottm forest": "Nottingham Forest",
+    "nott'm forest": "Nottingham Forest",
     "nottingham": "Nottingham Forest",
     "spurs": "Tottenham",
     "tottenham hotspur": "Tottenham",

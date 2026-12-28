@@ -172,3 +172,74 @@ def test_fpl_adapters_and_factory(monkeypatch):
     assert bundle2.football.name == "mock"
     assert bundle2.injuries.name == "fpl-official"
 
+
+def test_api_football_odds_adapter(monkeypatch):
+    from data.adapters import api_football_odds_adapter, factory
+
+    adapter = api_football_odds_adapter.ApiFootballOddsAdapter(api_key="demo-key", season="2026")
+
+    def fake_get(path: str, params: dict):
+        if path == "/fixtures":
+            return {
+                "response": [{
+                    "fixture": {"id": 999, "date": "2026-12-30T20:00:00+00:00"},
+                    "teams": {"home": {"name": "Arsenal"}, "away": {"name": "Nott'm Forest"}},
+                }]
+            }
+        return {
+            "paging": {"current": 1, "total": 1},
+            "response": [{
+                "fixture": {"id": 999},
+                "bookmakers": [{
+                    "id": 8,
+                    "name": "Bet365",
+                    "bets": [
+                        {"id": 1, "name": "Match Winner", "values": [
+                            {"value": "Home", "odd": "1.55"},
+                            {"value": "Draw", "odd": "4.20"},
+                            {"value": "Away", "odd": "6.00"},
+                        ]},
+                        {"id": 4, "name": "Asian Handicap", "values": [
+                            {"value": "Home -0.5", "odd": "1.55"},
+                            {"value": "Away +0.5", "odd": "2.45"},
+                            {"value": "Home -1", "odd": "1.92"},
+                            {"value": "Away +1", "odd": "1.96"},
+                        ]},
+                        {"id": 5, "name": "Goals Over/Under", "values": [
+                            {"value": "Over 1.5", "odd": "1.25"},
+                            {"value": "Under 1.5", "odd": "3.80"},
+                            {"value": "Over 2.5", "odd": "1.88"},
+                            {"value": "Under 2.5", "odd": "1.98"},
+                        ]},
+                        {"id": 8, "name": "Both Teams Score", "values": [
+                            {"value": "Yes", "odd": "1.85"},
+                            {"value": "No", "odd": "1.95"},
+                        ]},
+                        {"id": 16, "name": "Total - Home", "values": [
+                            {"value": "Over 1.5", "odd": "1.65"},
+                            {"value": "Under 1.5", "odd": "2.15"},
+                        ]},
+                    ],
+                }],
+            }],
+        }
+
+    monkeypatch.setattr(adapter, "_get", fake_get)
+    df = adapter.fetch_odds()
+    assert not df.empty
+    assert set(df["home_team"]) == {"Arsenal"}
+    assert set(df["away_team"]) == {"Nottingham Forest"}
+    # Should pick balanced main AH line (-1 / +1) and main O/U line (2.5)
+    ah_home = df[(df["market"] == "spreads") & (df["selection"] == "home")].iloc[0]
+    assert ah_home["line"] == pytest.approx(-1.0) and ah_home["price"] == pytest.approx(1.92)
+    ou_over = df[(df["market"] == "totals") & (df["selection"] == "over")].iloc[0]
+    assert ou_over["line"] == pytest.approx(2.5) and ou_over["price"] == pytest.approx(1.88)
+    assert len(df[df["market"] == "btts"]) == 2
+    assert len(df[df["market"] == "team_totals"]) == 2
+
+    # Factory routing
+    s = Settings(data_source="live", odds_source="api_football", api_football_key="demo-key")
+    bundle = factory.build_adapters(s)
+    assert bundle.odds.name == "api-football"
+
+

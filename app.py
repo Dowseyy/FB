@@ -68,9 +68,10 @@ def main() -> None:
                 st.toast(msg)
             st.rerun()
 
-        if st.button("♻️ 重新載入球隊數據／傷停", width="stretch"):
+        if st.button("♻️ 重新載入設定與球隊數據／傷停", width="stretch"):
+            _get_service.clear()
             _load_football_frames.clear()
-            st.toast("已清除基本面快取，重新抓取中...")
+            st.toast("已重新讀取 .env 設定並清除快取...")
             st.rerun()
 
         st.divider()
