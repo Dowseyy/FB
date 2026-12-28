@@ -104,10 +104,10 @@ def test_streamlit_app_renders_without_exception(tmp_path: Path, monkeypatch):
     assert not at.error, f"Streamlit AppTest rendered errors: {at.error}"
     tab_labels = {t.label for t in at.tabs}
     for expected in (
-        "📡 今日盤口與基本面雷達",
-        "🧮 理論盤口與 EV 試算器",
-        "📒 投注紀錄表",
-        "📊 賽後復盤報告",
+        "📡 今日盤口與基本面",
+        "🧮 理論盤口與 EV",
+        "📒 投注紀錄",
+        "📊 賽後復盤",
     ):
         assert expected in tab_labels
 

@@ -35,8 +35,6 @@ def _format_group_table(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def render_review(service: DataService) -> None:
-    st.subheader("賽後復盤報告（Post-Match Review）")
-
     bets = service.db.list_bets()
     if bets.empty:
         st.info("暫時冇投注紀錄可以復盤。")
@@ -44,7 +42,7 @@ def render_review(service: DataService) -> None:
 
     # 篩選列
     dates = pd.to_datetime(bets["match_date"], errors="coerce").dropna()
-    f1, f2 = st.columns([1.5, 1.5])
+    f1, f2 = st.columns([1.4, 1.6])
     if not dates.empty:
         min_d, max_d = dates.min().date(), dates.max().date()
         date_range = f1.date_input("賽事日期範圍", value=(min_d, max_d), min_value=min_d, max_value=max_d, key="rv_dates")
@@ -82,19 +80,19 @@ def render_review(service: DataService) -> None:
     fig_eq.add_trace(go.Scatter(
         x=luck_sorted["注號"], y=luck_sorted["累計實際盈虧"],
         mode="lines+markers", name="實際累計盈虧",
-        line=dict(color="#0F766E", width=2.5),
+        line=dict(color="#0F766E", width=2.2),
         hovertemplate="第 %{x} 注<br>實際累計：$%{y:+.1f}<extra></extra>",
     ))
     fig_eq.add_trace(go.Scatter(
         x=luck_sorted["注號"], y=luck_sorted["累計xG期望盈虧"],
         mode="lines", name="過程 xG 期望盈虧",
-        line=dict(color="#64748B", width=2, dash="dash"),
+        line=dict(color="#64748B", width=1.8, dash="dash"),
         hovertemplate="第 %{x} 注<br>xG 期望累計：$%{y:+.1f}<extra></extra>",
     ))
     fig_eq.add_hline(y=0, line_color="#CBD5E1", line_width=1)
     fig_eq.update_layout(
-        xaxis_title="已結算注單序號", yaxis_title="累計盈虧",
-        margin=dict(l=10, r=10, t=15, b=10), height=320,
+        xaxis_title="注單序號", yaxis_title="累計盈虧",
+        margin=dict(l=8, r=8, t=10, b=8), height=250,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
     st.plotly_chart(fig_eq, width="stretch")
