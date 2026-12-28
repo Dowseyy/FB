@@ -1,0 +1,92 @@
+# 免費 API 資料源與系統架構備忘
+
+本文件記錄適用於「英超盤口分析與賽後復盤系統」的免費／低門檻 API、額度計算、整合策略，以及後續架構擴充建議。
+
+---
+
+## 一、免費 API 總覽
+
+### 1. 即時盤口／賠率（Odds）
+
+| 服務 | 免費額度 | 涵蓋內容 | 注意事項 | 專案狀態 |
+|---|---|---|---|---|
+| **[The Odds API](https://the-odds-api.com/)** | **500 credits / 月**（免信用卡） | 英超 `soccer_epl` 主客和（`h2h`）、讓球（`spreads`）、大小球（`totals`）；逐場 endpoint 另支援 `btts`、`team_totals` | **Credit 計算 = `markets 數 × regions 數`**。建議 `.env` 設 `ODDS_API_REGIONS=eu`（單區、含 Pinnacle 等銳盤），3 個玩法只扣 3 credits，每月約可刷新 **166 次**。免費版無歷史開盤線，本系統會以 SQLite 首次快照作為開盤線。 | **已接入**（[odds_api_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/odds_api_adapter.py)） |
+| **[OddsPapi](https://oddspapi.io/)** | **250 requests / 月** | 賽前盤口 + **完場歷史賠率**（可用來自動補收盤賠率計 CLV） | 適合日後作為「自動抓收盤線」的次要 adapter。 | 待擴充 |
+| **[SharpAPI](https://sharpapi.io/odds/soccer)** | 有免費 tier | 英超及歐聯即時盤口 | 偏重美盤莊家，亞盤覆蓋較弱。 | 備選 |
+
+---
+
+### 2. 英超賽程、賽果、場均入失球（Fixtures & Team Stats）
+
+| 服務 | 免費額度 | 涵蓋內容 | 注意事項 | 專案狀態 |
+|---|---|---|---|---|
+| **[football-data.org](https://www.football-data.org/)** | **永久免費**（10 次 / 分鐘） | 英超（`PL`）及歐聯（`CL`）等 12 個賽事的賽程與賽果 | 涵蓋歐聯，判斷「快車期／雙賽」更準確；免費版不含 xG、射門、控球，可配合 `data/manual/team_xg.csv` 補充。 | **已接入**（[football_data_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/football_data_adapter.py)） |
+| **英超官方 FPL API**（`https://fantasy.premierleague.com/api/fixtures/`） | **完全免費、免註冊、免 Key** | 英超全季賽程、比分、開波時間、球隊主客場入失球與近 5 場走勢 | 僅涵蓋英超（不含歐戰／國內盃賽），但零申請即用，適合作為預設或備援來源。 | **已接入**（[fpl_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/fpl_adapter.py)） |
+
+---
+
+### 3. 傷停名單與出場機率（Injuries / Team News）
+
+| 服務 | 免費額度 | 涵蓋內容 | 注意事項 | 專案狀態 |
+|---|---|---|---|---|
+| **英超官方 FPL API**（`https://fantasy.premierleague.com/api/bootstrap-static/`） | **完全免費、免註冊、免 Key** | 英超 20 隊官方傷停原因（`news`）、下場上陣機會（0% / 25% / 50% / 75%）、位置（GK/DEF/MID/FWD）、上陣分鐘 | **最推薦的免費傷停源**。系統會依球隊上陣分鐘排名（前 12 位）或 FPL 持有率自動判斷「主力」，並支援用 `data/manual/key_players.csv` 與 `data/manual/injuries.csv` 手動覆蓋。 | **已接入**（[fpl_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/fpl_adapter.py)） |
+| **[API-Football (api-sports.io)](https://www.api-football.com/)** | **100 requests / 日**（10 次 / 分鐘） | 傷停、陣容、賽後事件（紅牌／十二碼）、射門與控球統計 | API 本身不標示「主力」，需配合 `data/manual/key_players.csv`。日後亦可用於自動回填賽後過程數據。 | **已接入**（[football_data_adapter.py](file:///home/antigravity/Dowseyy/FB/data/adapters/football_data_adapter.py)） |
+
+---
+
+### 4. xG（預期入球）與賽後過程數據
+
+| 來源 | 費用 | 說明 |
+|---|---|---|
+| `data/manual/team_xg.csv`（配合 [OddAlerts](https://www.oddalerts.com/xg/premier-league) / [xG Stat](https://www.xgstat.com/understat-alternative)） | 免費 | 每週手動更新一次 20 隊主客場場均 xG / xGA，最穩定且不怕反爬蟲。 |
+| **[Big Balls Sports Data](https://bigballsdata.com/premier-league-api)** | 有免費 tier（免信用卡） | 標榜提供英超 xG、傷停、賠率；若日後穩定可再寫新 adapter。 |
+| *Understat（過往常用）* | 免費（爬蟲） | 近期經常維護或限流，不建議作為主依賴。 |
+
+---
+
+### 推薦零成本組合（`.env`）
+
+```env
+DATA_SOURCE=live
+ODDS_API_KEY=你的_the_odds_api_key
+ODDS_API_REGIONS=eu                  # 單區慳額度，每次只扣 3 credits
+ODDS_API_EXTRA_MARKETS=false
+FOOTBALL_DATA_API_KEY=你的_football_data_org_key   # 可留空，會自動改用免 Key 的 FPL 賽程
+INJURY_SOURCE=fpl                    # 免 Key 官方英超傷停（亦是 live 模式無 API-Football Key 時的預設）
+```
+
+---
+
+## 二、系統架構備忘與擴充要點
+
+### 1. 現有分層設計
+
+```text
+External APIs / Manual CSV
+        │
+        ▼
+  data/adapters/          ← 統一轉成標準 DataFrame 合約（base.py）
+        │
+        ▼
+  data/service.py         ← 節流刷新（30 分鐘）、錯誤自動退回、SQLite 快照與 demo seed
+        │
+        ├── data/database.py   ← SQLite（odds_snapshots + bets + meta）
+        ├── models/            ← settlement（含 0.25/0.75 分盤）、poisson、ev
+        └── utils/             ← board（開盤 vs 即時、異動、基本面）、review（ROI/CLV/xG 運氣）、export
+        │
+        ▼
+  views/ + app.py         ← Streamlit 4 個 Tab，完全不直接碰 API 或 SQL
+```
+
+### 2. 關鍵設計原則（日後維護注意）
+- **開盤線策略**：免費盤口 API 不含歷史開盤價，[board.py](file:///home/antigravity/Dowseyy/FB/utils/board.py) 會取 SQLite `odds_snapshots` 內每場最早一次快照作「開盤」、最新一次作「即時」。建議開賽前 2–3 日開始每日刷新 1–2 次，累積盤口異動軌跡。
+- **隊名統一**：所有新 adapter 輸出 `team`、`home_team`、`away_team` 前，必須經 [canonical_team()](file:///home/antigravity/Dowseyy/FB/utils/team_names.py) 轉換，否則盤口、傷停與 xG 會對不上（尤其每季升班馬要在 `TEAM_ZH` / `_ALIASES` 補上）。
+- **額度保護**：[service.py](file:///home/antigravity/Dowseyy/FB/data/service.py) 預設 `LIVE_MIN_REFRESH_MINUTES = 30`，防止每次重整頁面就燒 The Odds API credit。
+- **手動覆蓋優先**：`data/manual/injuries.csv` 與 `data/manual/team_xg.csv` 會覆蓋 API 同名紀錄，臨場看到球會官宣或記者消息可直接手補。
+
+### 3. 後續可擴充清單（Roadmap）
+1. **自動排程抓開盤／收盤線**：用本機 `cron` / Task Scheduler 執行一段輕量腳本（呼叫 `DataService.refresh_odds(force=True)`），於開賽前 48 小時、24 小時及開賽前 10 分鐘自動存快照，並將臨開波快照自動回填至 `bets.closing_odds` 計算真實 CLV。
+2. **賽後自動結算與過程數據回填**：完場後從 `football-data.org` / `FPL fixtures` 自動回填 `home_goals`、`away_goals` 觸發結算；如接入 API-Football `/fixtures/statistics` 與 `/fixtures/events`，可同時自動補上射門、控球、紅牌與十二碼標記。
+3. **OddsPapi Adapter**：作為 [OddsAdapter](file:///home/antigravity/Dowseyy/FB/data/adapters/base.py) 的第二個實作，專門用來補查已完場賽事的 Pinnacle 收盤線。
+4. **模型進階校準**：累積足夠賽季樣本後，在 [poisson.py](file:///home/antigravity/Dowseyy/FB/models/poisson.py) 加入時間衰減權重（近期場次權重較高）及自動擬合 Dixon-Coles `rho` 參數。
+5. **多聯賽擴展**：目前 [config.py](file:///home/antigravity/Dowseyy/FB/utils/config.py) 已支援 `ODDS_API_SPORT`，若日後要加歐聯／西甲，只需把 `team_names.py` 隊名表與 `football_data_adapter` 的 `competition` 參數化即可。

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/fb_analytics.db
+data/exports/*.csv
+data/manual/injuries.csv
+data/manual/team_xg.csv
+data/manual/key_players.csv
+.DS_Store
